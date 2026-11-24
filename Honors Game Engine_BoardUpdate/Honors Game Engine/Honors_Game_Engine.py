@@ -38,7 +38,7 @@ msg = [0x76]
 pygame.init()
 pygame.font.init()
 pygame.mixer.pre_init(44100,-16,1,1024)
-pygame.mixer.init();
+pygame.mixer.init()
 #Create game clock
 clock = pygame.time.Clock()
 
