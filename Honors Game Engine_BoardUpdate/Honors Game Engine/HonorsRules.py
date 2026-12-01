@@ -8,7 +8,6 @@ import EventAnimations
 from HonorsIndicator import Indicator,HorizontalSweep,SetIndicators,VerticalSweep
 
 
-
 # Define event types within the game
 # These are used within the rules to check if an event matched a broad class of events.
 # This way, you don't have to list every possible shot/event of that type within the if statement.
@@ -25,14 +24,15 @@ class EventTypes(enum.Enum):
     STANDUP_TARGET = enum.auto() # HBFS shots
     POP_BUMPER = enum.auto() # We have two
     SPINNER = enum.auto() # One for each ramp
-    RAMP_SHOT = enum.auto() # Another way to classify the ramp
     DROP_TARGET_SINGLE = enum.auto() # Drop targets are represented by 3 seperate switches
-    PYRAMID_HIT = enum.auto()
     ORBIT_ROLLOVER = enum.auto()
-    # Idk if we need these.
     MODE_QUALIFIER = enum.auto() # What is this again?
 
     # TODO: add the enum options the TYPES of shots we will have
+    HBSF_TYPE = enum.auto()
+    REGULAR_TYPE = enum.auto()
+    PYRAMID_TYPE = enum.auto()
+    RAMP_TYPE = enum.auto() # Another way to classify the ramp
 
 # Define Game Event enumerations
 class GameEvents(enum.Enum):
@@ -71,83 +71,72 @@ class GameEvents(enum.Enum):
     SELECT_PUSH =       [3,0x02],       []
     BALL_LAUNCH =       [3,0x04],       []
     BALL_DRAIN =        [3,0x40],       []
+
     
-    # TODO: Add our specific game shots based on their event type and switch mask
+    # EXAMPLE EVENTS
+    LEFT_ORBIT =        [4,0x01],     [EventTypes.MAIN_SHOT,EventTypes.MODE_QUALIFIER]    
+    LEFT_RAMP_EXIT =    [4,0x02],     [EventTypes.MAIN_SHOT,EventTypes.RAMP_TYPE,EventTypes.MODE_QUALIFIER]
+    RIGHT_RAMP_EXIT =   [4,0x08],     [EventTypes.MAIN_SHOT,EventTypes.RAMP_TYPE,EventTypes.MODE_QUALIFIER]
+    RIGHT_ORBIT =       [4,0x10],     [EventTypes.MAIN_SHOT,EventTypes.MODE_QUALIFIER]
+    CENTER_SPINNER =    [4,0x04],     [EventTypes.MAIN_SHOT,EventTypes.SPINNER,EventTypes.MODE_QUALIFIER]
+    SCOOP_0 =           [4,0x20],     [EventTypes.MAIN_SHOT]\
+    
+    # TODO: Assign the correct masks and switches for each of our event
     # TODO: Pick the correct event types for each shot
     # DAFT PUNK PINBALL EVENTS
-    HARDER_STANDUP =    [-1, 0x00], [EventTypes.STANDUP_TARGET],
-    BETTER_STANDUP =    [-1, 0x00], [EventTypes.STANDUP_TARGET],
-    FASTER_STANDUP =    [-1, 0x00], [EventTypes.STANDUP_TARGET],
-    STRONGER_STANDUP =  [-1, 0x00], [EventTypes.STANDUP_TARGET],
+    HARDER_STANDUP =    [-1, 0x00], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
+    BETTER_STANDUP =    [-1, 0x00], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
+    FASTER_STANDUP =    [-1, 0x00], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
+    STRONGER_STANDUP =  [-1, 0x00], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
 
-    PYRAMID_HIT =  [-1, 0x00], [EventTypes.PYRAMID_HIT],
     # IS THIS HOW IT WORKS?
-    DROP_TARGET_1 =  [-1, 0x00], [EventTypes.DROP_TARGET_SINGLE],
-    DROP_TARGET_2 =  [-1, 0x00], [EventTypes.DROP_TARGET_SINGLE],
-    DROP_TARGET_3 =  [-1, 0x00], [EventTypes.DROP_TARGET_SINGLE],
+    PYRAMID_SMASH =  [-1, 0x00], [EventTypes.PYRAMID_TYPE, EventTypes.STANDUP_TARGET],
+    DROP_TARGET_1 =  [-1, 0x00], [EventTypes.PYRAMID_TYPE, EventTypes.DROP_TARGET_SINGLE],
+    DROP_TARGET_2 =  [-1, 0x00], [EventTypes.PYRAMID_TYPE, EventTypes.DROP_TARGET_SINGLE],
+    DROP_TARGET_3 =  [-1, 0x00], [EventTypes.PYRAMID_TYPE, EventTypes.DROP_TARGET_SINGLE],
 
     # Spinner signify the ramp shots (Maybe call them left and right ramp?)
     LEFT_RAMP_SPINNER =  [-1, 0x00], [EventTypes.SPINNER],
     RIGHT_RAMP_SPINNER =  [-1, 0x00], [EventTypes.SPINNER],
-    # Shot representing hitting the rollover in the orbit
-    ORBIT_SHOT =  [-1, 0x00], [EventTypes.ORBIT_ROLLOVER],
-    
-    # EXAMPLE EVENTS
-    LEFT_ORBIT =        [4,0x01],     [EventTypes.MAIN_SHOT,EventTypes.MODE_QUALIFIER]    
-    LEFT_RAMP_EXIT =    [4,0x02],     [EventTypes.MAIN_SHOT,EventTypes.RAMP_SHOT,EventTypes.MODE_QUALIFIER]
-    RIGHT_RAMP_EXIT =   [4,0x08],     [EventTypes.MAIN_SHOT,EventTypes.RAMP_SHOT,EventTypes.MODE_QUALIFIER]
-    RIGHT_ORBIT =       [4,0x10],     [EventTypes.MAIN_SHOT,EventTypes.MODE_QUALIFIER]
-    CENTER_SPINNER =    [4,0x04],     [EventTypes.MAIN_SHOT,EventTypes.SPINNER,EventTypes.MODE_QUALIFIER]
-    SCOOP_0 =           [4,0x20],     [EventTypes.MAIN_SHOT]\
+    REAR_ORBIT_SHOT =  [-1, 0x00], [EventTypes.ORBIT_ROLLOVER], # Shot representing hitting the rear rollover in the orbit
 
 # These are the mappings between key presses on your keyboard and events.
 # This allows you to simulate events on the keyboard without the physical pinball hardware.
 # You can reassign this if you want to your particular events
 Keyboard_Mapping_Dict = {
-    pygame.K_q:     GameEvents.BALL_DRAIN,
-    pygame.K_w:     GameEvents.BALL_LAUNCH,
-    pygame.K_e:     GameEvents.LEFT_FLIPPER,
-    pygame.K_r:     GameEvents.RIGHT_FLIPPER,
     pygame.K_t:     GameEvents.LEFT_STROKE,
     pygame.K_y:     GameEvents.RIGHT_STROKE,
-    pygame.K_u:     GameEvents.START_PUSH,
-    
     pygame.K_a:     GameEvents.SCOOP_0,
     pygame.K_s:     GameEvents.LEFT_ORBIT,
     pygame.K_d:     GameEvents.LEFT_RAMP_EXIT,
     pygame.K_f:     GameEvents.CENTER_SPINNER,
     pygame.K_g:     GameEvents.RIGHT_RAMP_EXIT,
     pygame.K_h:     GameEvents.RIGHT_ORBIT,
-    pygame.K_j:     None,
-
-    pygame.K_k:     None,
-    pygame.K_z:     GameEvents.POP_LEFT,
-    pygame.K_x:     GameEvents.POP_RIGHT,
-    pygame.K_m:     None,
-    pygame.K_COMMA: None,
 
     pygame.K_LEFT:  GameEvents.LEFT_FLIPPER,
     pygame.K_RIGHT: GameEvents.RIGHT_FLIPPER,
     pygame.K_UP:    GameEvents.LAUNCH_PUSH,
-    pygame.K_DOWN:  GameEvents.BALL_DRAIN,
-
+    pygame.K_w:     GameEvents.BALL_LAUNCH,
     pygame.K_RETURN:  GameEvents.START_PUSH,
     pygame.K_BACKSPACE: GameEvents.BALL_DRAIN,
     pygame.K_SPACE: GameEvents.SELECT_PUSH,
 
-    # TODO: assign Keys for our shots
     # KeyPresses for OUR SHOTS
-    pygame.K_z: GameEvents.HARDER_STANDUP,
-    pygame.K_z: GameEvents.BETTER_STANDUP,
-    pygame.K_z: GameEvents.FASTER_STANDUP,
-    pygame.K_z: GameEvents.STRONGER_STANDUP,
-    pygame.K_z: GameEvents.PYRAMID_HIT,
-    pygame.K_z: GameEvents.DROP_TARGET_1,
-    pygame.K_z: GameEvents.DROP_TARGET_2,
-    pygame.K_z: GameEvents.DROP_TARGET_3,
-    pygame.K_z: GameEvents.LEFT_RAMP_SPINNER,
-    pygame.K_z: GameEvents.RIGHT_RAMP_SPINNER,
-    pygame.K_z: GameEvents.ORBIT_SHOT,
+    pygame.K_1: GameEvents.HARDER_STANDUP,
+    pygame.K_2: GameEvents.BETTER_STANDUP,
+    pygame.K_3: GameEvents.FASTER_STANDUP,
+    pygame.K_4: GameEvents.STRONGER_STANDUP,
+
+    pygame.K_5: GameEvents.POP_LEFT,
+    pygame.K_6: GameEvents.POP_RIGHT,
+    
+    pygame.K_7: GameEvents.LEFT_RAMP_SPINNER,
+    pygame.K_8: GameEvents.RIGHT_RAMP_SPINNER,
+    pygame.K_9: GameEvents.REAR_ORBIT_SHOT,
+    pygame.K_u: GameEvents.PYRAMID_SMASH,
+    pygame.K_i: GameEvents.DROP_TARGET_1,
+    pygame.K_o: GameEvents.DROP_TARGET_2,
+    pygame.K_p: GameEvents.DROP_TARGET_3
 }   
 
 # This is the default scoring for particular shots when there isn't a special score implemented within your rules
@@ -172,13 +161,13 @@ Default_Scoring_Dict = {
     GameEvents.BETTER_STANDUP: -1,
     GameEvents.FASTER_STANDUP: -1,
     GameEvents.STRONGER_STANDUP: -1,
-    GameEvents.PYRAMID_HIT: -1,
+    GameEvents.PYRAMID_SMASH: -1,
     GameEvents.DROP_TARGET_1: -1,
     GameEvents.DROP_TARGET_2: -1,
     GameEvents.DROP_TARGET_3: -1,
     GameEvents.LEFT_RAMP_SPINNER: -1,
     GameEvents.RIGHT_RAMP_SPINNER: -1,
-    GameEvents.ORBIT_SHOT: -1,
+    GameEvents.REAR_ORBIT_SHOT: -1,
     }
    
 # Default Scoring for when an event/shot isn't part of the active mode
@@ -187,16 +176,37 @@ Default_Scoring_Dict = {
 def basic_scoring(event: GameEvents, m_vars):
     return Default_Scoring_Dict.get(event,-999)
 
+# We have some modes with special scoring, so we define their points here (based on the dict)
+HBSF_Factor = 1 # Could be stackable / not go away so I may want to have ts here. IMPLEMENT LATER
+def HBSF_Scoring(event: GameEvents, m_vars):
+    # In this mode we have a multiplier
+    if(EventTypes.HBSF_TYPE in event.types):
+        return 1.5 * Default_Scoring_Dict.get(event,-999)
+    return Default_Scoring_Dict.get(event,-999)
+
+
+def Pyramid_Scoring(event: GameEvents, m_vars):
+# In this mode we have a multiplier
+    if(EventTypes.Pyramid_Scoring in event.types):
+        return 1.5 * Default_Scoring_Dict.get(event,-999)
+    return Default_Scoring_Dict.get(event,-999)
+
+
+
+
 # This is a class containing the different background images you plan to use in your rules
 # I may expand on this in the future, or really try to leverage the gifs. 
 class BackgroundImages():
     # TODO: Get some better background image. Maybe a gif
     BEARCAT = pygame.transform.scale(pygame.image.load("./Background_Images/Bearcat.png"),(1280,720))
     MONOGRAM = pygame.transform.scale(pygame.image.load("./Background_Images/Monogram.png"),(1280,720))
-    IDLE_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/IdleGif.gif"),(1280,720))
-    MAIN_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/MainModeGif.gif"),(1280,720))
-    PYRAMID_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/PyramidModeGif.gif"),(1280,720))
-    
+    # IDLE_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/IdleGif.gif"),(1280,720))
+    # MAIN_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/MainModeGif.gif"),(1280,720))
+    # PYRAMID_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/PyramidModeGif.gif"),(1280,720))
+    IDLE_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/greyBkg.png"),(1280,720))
+    MAIN_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/greyBkg.png"),(1280,720))
+    PYRAMID_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/greyBkg.png"),(1280,720))
+        
     # Don't change this part
     def __init__(self) -> None:
         pass
@@ -305,6 +315,17 @@ class GameMode:
         (score,animation,led_animation,background) = self.h_update(self, event,screen)
         return (score, animation,led_animation,background)
 
+
+# Custom classes / enum / etc we will use for our modes. 
+class HBSF(enum.Enum):
+    NONE = 0
+    HARDER = 1
+    BETTER = 2
+    FASTER = 3
+    STRONGER = 4
+
+
+
 # This is a wrapper function that creates a list of all your modes.
 # Most of you will only need one mode (which may contain submodes), but hypothetically you
 # can have multiple modes running in parallel.
@@ -340,10 +361,28 @@ def GenerateModeList():
         MODE_B = enum.auto()
 
         ## DEFINE ALL OF OUR MODES HERE
-        MAIN_DAFT_MODE = enum.auto()
+        MAIN_DAFT_MODE = enum.auto() # This is the default state of the game
+
+        # Our modes will all be tracked in the base state.
+        # Once the base state recognises that a mode has been completed
+        # It changes the state of the game into one of these
+
+        # Start: Knock down all 3 drop targets next to the pyramid 
+        # Rules: All pyramid shots are multiplied by 3 (25 * 3 per hit)
+        # End: After 30 seconds, the drop shots respawn. (Time may vary)
         PYRAMID_MODE = enum.auto()
-        HBSF_MODE = enum.auto() # Either keep track of this progress with internal var OR H mode, B mode, F mode, S mode. 
-        # TRON_MODE = enum.auto()
+
+        # Start: Hitting the “Harder” target.
+        # Rules: All HBFS targets’ points are multiplied by 1.5; if hit in order, then a small jackpot is awarded.
+        # End: Timed / Ends after 1 minute.
+        HBSF_MODE = enum.auto()
+
+        # This seems less like a mode and more of like a keep track of ahh.
+        # Start: Hit the left ramp, guide, and pyramid ramp
+        # Rules: Extra life awarded.
+        # End: Single event.
+        TRON_MODE = enum.auto()
+
         # LARGE_JACKPOT = enum.auto() # These seem like events more than modes
         # SMALL_JACKPOT = enum.auto() # These seem like events more than modes
 
@@ -357,7 +396,8 @@ def GenerateModeList():
             self.mode_selection_index = 0 # This keeps track of which mode the user has selected
             self.time_count = 0 # This keeps track of the time remaining within Mode B
 
-            self.HBSF_progress = 0
+            # Our variables for progress
+            self.HBSF_progress = HBSF.NONE
             self.drop_target_status = [0, 0, 0]
     ##############################################################################################################
     # Mode State Transition Function
@@ -390,12 +430,47 @@ def GenerateModeList():
 
         match self.current_state:
             case MainModeStates.MAIN_DAFT_MODE:
-                print("Daft Punk main mode")
+
+                if event == GameEvents.TIME_TICK:
+                    # Each time tick we need to render the scene.
+                    # print("Render base mode scene")
+                    score += 0
+                    # Possibly some type of logic checks here
+
+                if event != GameEvents.TIME_TICK:
+                    print("Daft Punk main mode w/ event: " + event.name)
+
+                # Reactivity based on what got hit
+                if EventTypes.REGULAR_TYPE in event.types:
+                    print("Checking mode advancement / maybe some regular logic.")
+                
+                if EventTypes.HBSF_TYPE in event.types:
+                    print("Advancing our progress for HBSF mode")
+                    
+
+                if EventTypes.PYRAMID_TYPE in event.types:
+                    print("Checking the users progress on knocking down drop targets")
+                    print("If they hit the pyramid in base mode it does it's normal scoring btw")
+
+                if EventTypes.RAMP_TYPE in event.types:
+                    print("Checking to see if the ramps are entered and exited correctly")
+                    print("Checking to see if we have tron mode progress")
+
+                # This mode has no special scoring (no matter what by definition).
+                # So just update score using the basic_scoring function
+                score = basic_scoring(event,self.mode_vars)
+
+
+            case MainModeStates.PYRAMID_MODE:
+                print("PYRAMID_MODE")
+            case MainModeStates.HBSF_MODE:
+                print("HBSF_MODE")
+                score = HBSF_Scoring(event,self.mode_vars)
+            case MainModeStates.TRON_MODE:
+                print("TRON_MODE")
             
 
-
-
-            ### EXAMPLE MODES
+            # EXAMPLE MODES (As development Progresses, these will become obsolete)
 
             # Currently qualifying a mode by making qualifying shots
             case MainModeStates.QUALIFYING_MODES:
@@ -405,7 +480,7 @@ def GenerateModeList():
                     
                     # TODO: get daft punk font.
                     mode_font = pygame.font.Font('DaftFont.ttf', 72)
-                    mode_text = mode_font.render("SHOOT MAIN SHOTS",True, (0,0,0)) # Color represented by (0,0,0)
+                    mode_text = mode_font.render("SHOOT MAIN SHOTS", True, (255,255,255)) # Color represented by (0,0,0)
                     # append image_splash_hold animaiton to animations list. 
                     # Note that the duration is 1. This means it will only be shown for one frame, which is okay, because we redraw it every update 
                     animations.append(EventAnimations.image_splash_hold(1,mode_text,mode_text.get_rect(center=(640,300))))
@@ -420,7 +495,7 @@ def GenerateModeList():
                     # Create Shot Made text graphic and append to animation list
                     # Note this animation duration is 20 frames long.
                     mode_font = pygame.font.Font('Guardians.ttf', 72)
-                    mode_text = mode_font.render("SHOT MADE",True, (0,0,0))
+                    mode_text = mode_font.render("SHOT MADE",True, (255,255,255))
                     animations.append(EventAnimations.image_splash_hold(20,mode_text,mode_text.get_rect(center=(640,400))))
                     # Load and play sound effect for shot
                     shot_sound = pygame.mixer.Sound('blaster.wav')
@@ -441,7 +516,7 @@ def GenerateModeList():
                 if event == GameEvents.TIME_TICK:
                     # Create text graphic
                     mode_font = pygame.font.Font('Guardians.ttf', 72)
-                    mode_text = mode_font.render("SHOOT THE SCOOP",True, (0,0,0))
+                    mode_text = mode_font.render("SHOOT THE SCOOP",True, (255,255,255))
                     animations.append(EventAnimations.image_splash_hold(1,mode_text,mode_text.get_rect(center=(640,300))))
                     # Light up the Scoop insert and set to blinking
                     led_animations.append(SetIndicators('test',1,[Inserts.SCOOP],False,30))
@@ -457,18 +532,18 @@ def GenerateModeList():
                 if event == GameEvents.TIME_TICK:
                     # Create "select your mode" text graphic
                     mode_font = pygame.font.Font('Guardians.ttf', 72)
-                    mode_text = mode_font.render("SELECT YOUR MODE",True, (0,0,0))
+                    mode_text = mode_font.render("SELECT YOUR MODE",True, (255,255,255))
                     animations.append(EventAnimations.image_splash_hold(1,mode_text,mode_text.get_rect(center=(640,300))))
                     # Update text indicating selected mode        
                     if self.mode_vars.mode_selection_index == 0:
                         led_animations.append(SetIndicators('test',1,[Inserts.LEFT_RAMP],True,None))
                         mode_font = pygame.font.Font('Guardians.ttf', 72)
-                        mode_text = mode_font.render("MODE A",True, (0,0,0))
+                        mode_text = mode_font.render("MODE A",True, (255,255,255))
                         animations.append(EventAnimations.image_splash_hold(1,mode_text,mode_text.get_rect(center=(640,400))))
                     elif self.mode_vars.mode_selection_index == 1:
                         led_animations.append(SetIndicators('test',1,[Inserts.RIGHT_RAMP],True,None))
                         mode_font = pygame.font.Font('Guardians.ttf', 72)
-                        mode_text = mode_font.render("MODE B",True, (0,0,0))
+                        mode_text = mode_font.render("MODE B",True, (255,255,255))
                         animations.append(EventAnimations.image_splash_hold(1,mode_text,mode_text.get_rect(center=(640,400))))
 
 
@@ -517,7 +592,7 @@ def GenerateModeList():
                 if event == GameEvents.TIME_TICK:
                     # Instruct which shot to make
                     mode_font = pygame.font.Font('Guardians.ttf', 72)
-                    mode_text = mode_font.render("SHOOT THE LEFT RAMP",True, (0,0,0))
+                    mode_text = mode_font.render("SHOOT THE LEFT RAMP",True, (255,255,255))
                     animations.append(EventAnimations.image_splash_hold(1,mode_text,mode_text.get_rect(center=(640,300))))
                 # If that shot was made, award 1000 points and progress to next state
                 if event == GameEvents.LEFT_RAMP_EXIT:
@@ -534,7 +609,7 @@ def GenerateModeList():
                 if event == GameEvents.TIME_TICK:
                     # Instruct player on which shot to make
                     mode_font = pygame.font.Font('Guardians.ttf', 72)
-                    mode_text = mode_font.render("SHOOT THE RIGHT RAMP",True, (0,0,0))
+                    mode_text = mode_font.render("SHOOT THE RIGHT RAMP",True, (255,255,255))
                     animations.append(EventAnimations.image_splash_hold(1,mode_text,mode_text.get_rect(center=(640,300))))
                 # If correct shot was made, award 1000 points
                 if event == GameEvents.RIGHT_RAMP_EXIT:
@@ -550,7 +625,7 @@ def GenerateModeList():
                 if event == GameEvents.TIME_TICK:
                     # Instruct which shot to make
                     mode_font = pygame.font.Font('Guardians.ttf', 72)
-                    mode_text = mode_font.render("SHOOT CENTER SPINNER",True, (0,0,0))
+                    mode_text = mode_font.render("SHOOT CENTER SPINNER",True, (255,255,255))
                     animations.append(EventAnimations.image_splash_hold(1,mode_text,mode_text.get_rect(center=(640,300))))
                 # If shot made award points
                 if event == GameEvents.CENTER_SPINNER:
@@ -569,11 +644,11 @@ def GenerateModeList():
                     background = self.background_images.BEARCAT
                     # Instruct player which shot to make
                     mode_font = pygame.font.Font('Guardians.ttf', 72)
-                    mode_text = mode_font.render("SHOOT CENTER SPINNER",True, (0,0,0))
+                    mode_text = mode_font.render("SHOOT CENTER SPINNER", True, (255,255,255))
                     animations.append(EventAnimations.image_splash_hold(1,mode_text,mode_text.get_rect(center=(640,300))))
                     mode_font = pygame.font.Font('Guardians.ttf', 72)
                     # Show time remaining in this mode
-                    mode_text = mode_font.render(f"COUNT DOWN {int(self.mode_vars.time_count/30)}",True, (0,0,0))
+                    mode_text = mode_font.render(f"COUNT DOWN {int(self.mode_vars.time_count/30)}",True, (255,255,255))
                     animations.append(EventAnimations.image_splash_hold(1,mode_text,mode_text.get_rect(center=(640,400))))                
                     self.mode_vars.time_count -= 1
                     # If out of time, reset back to qualifying modes.
@@ -594,7 +669,8 @@ def GenerateModeList():
         return (score,animations,led_animations,background)
 
     # Create Main Mode using states, state transitions, and variables
-    main_mode = GameMode('Main Mode',MainModeStates.QUALIFYING_MODES,main_modes_st,main_modes_var())
+    # main_mode = GameMode('Main Mode',MainModeStates.QUALIFYING_MODES,main_modes_st,main_modes_var()) # Start with example mode
+    main_mode = GameMode('Main Mode' ,MainModeStates.MAIN_DAFT_MODE, main_modes_st,main_modes_var()) # Start with our mode
 
     # Create list of all modes (you will probably only have one)
     mode_list = [main_mode]
