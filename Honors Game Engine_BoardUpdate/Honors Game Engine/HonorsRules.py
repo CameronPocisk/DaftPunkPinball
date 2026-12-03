@@ -39,7 +39,7 @@ class GameEvents(enum.Enum):
 
     # Don't change this
     def __new__(cls,*args, **kwds):
-        # value = len(cls.__members__)+1
+        #value = len(cls.__members__)+1
         value = args[0]
         obj = object.__new__(cls)
         obj._value_ = value
@@ -84,21 +84,21 @@ class GameEvents(enum.Enum):
     # TODO: Assign the correct masks and switches for each of our event
     # TODO: Pick the correct event types for each shot
     # DAFT PUNK PINBALL EVENTS
-    HARDER_STANDUP =    [-1, 0x00], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
-    BETTER_STANDUP =    [-1, 0x00], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
-    FASTER_STANDUP =    [-1, 0x00], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
-    STRONGER_STANDUP =  [-1, 0x00], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
+    HARDER_STANDUP =    [777, 0x01], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
+    BETTER_STANDUP =    [777, 0x02], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
+    FASTER_STANDUP =    [777, 0x03], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
+    STRONGER_STANDUP =  [777, 0x04], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
 
     # IS THIS HOW IT WORKS?
-    PYRAMID_SMASH =  [-1, 0x00], [EventTypes.PYRAMID_TYPE, EventTypes.STANDUP_TARGET],
-    DROP_TARGET_1 =  [-1, 0x00], [EventTypes.PYRAMID_TYPE, EventTypes.DROP_TARGET_SINGLE],
-    DROP_TARGET_2 =  [-1, 0x00], [EventTypes.PYRAMID_TYPE, EventTypes.DROP_TARGET_SINGLE],
-    DROP_TARGET_3 =  [-1, 0x00], [EventTypes.PYRAMID_TYPE, EventTypes.DROP_TARGET_SINGLE],
+    PYRAMID_SMASH =  [777, 0x05], [EventTypes.PYRAMID_TYPE, EventTypes.STANDUP_TARGET],
+    DROP_TARGET_1 =  [777, 0x06], [EventTypes.PYRAMID_TYPE, EventTypes.DROP_TARGET_SINGLE],
+    DROP_TARGET_2 =  [777, 0x07], [EventTypes.PYRAMID_TYPE, EventTypes.DROP_TARGET_SINGLE],
+    DROP_TARGET_3 =  [777, 0x08], [EventTypes.PYRAMID_TYPE, EventTypes.DROP_TARGET_SINGLE],
 
     # Spinner signify the ramp shots (Maybe call them left and right ramp?)
-    LEFT_RAMP_SPINNER =  [-1, 0x00], [EventTypes.SPINNER],
-    RIGHT_RAMP_SPINNER =  [-1, 0x00], [EventTypes.SPINNER],
-    REAR_ORBIT_SHOT =  [-1, 0x00], [EventTypes.ORBIT_ROLLOVER], # Shot representing hitting the rear rollover in the orbit
+    LEFT_RAMP_SPINNER =  [777, 0x09], [EventTypes.SPINNER],
+    RIGHT_RAMP_SPINNER =  [777, 0x10], [EventTypes.SPINNER],
+    REAR_ORBIT_SHOT =  [777, 0x11], [EventTypes.ORBIT_ROLLOVER], # Shot representing hitting the rear rollover in the orbit
 
 # These are the mappings between key presses on your keyboard and events.
 # This allows you to simulate events on the keyboard without the physical pinball hardware.
@@ -157,17 +157,19 @@ Default_Scoring_Dict = {
 
     # These happen all the time so when an event doesn't have a score it will give -999
     # That means ALL GAME EVENTS NEED A SCORE HERE (Maybe I can change it to 0 and only scoring ones give pts)
-    GameEvents.HARDER_STANDUP: -1,
-    GameEvents.BETTER_STANDUP: -1,
-    GameEvents.FASTER_STANDUP: -1,
-    GameEvents.STRONGER_STANDUP: -1,
-    GameEvents.PYRAMID_SMASH: -1,
-    GameEvents.DROP_TARGET_1: -1,
-    GameEvents.DROP_TARGET_2: -1,
-    GameEvents.DROP_TARGET_3: -1,
-    GameEvents.LEFT_RAMP_SPINNER: -1,
-    GameEvents.RIGHT_RAMP_SPINNER: -1,
-    GameEvents.REAR_ORBIT_SHOT: -1,
+    GameEvents.HARDER_STANDUP: 5,
+    GameEvents.BETTER_STANDUP: 5,
+    GameEvents.FASTER_STANDUP: 5,
+    GameEvents.STRONGER_STANDUP: 5,
+    GameEvents.POP_LEFT: 2.5,
+    GameEvents.POP_RIGHT: 2.5,
+    GameEvents.PYRAMID_SMASH: 25,
+    GameEvents.DROP_TARGET_1: 10,
+    GameEvents.DROP_TARGET_2: 10,
+    GameEvents.DROP_TARGET_3: 10,
+    GameEvents.LEFT_RAMP_SPINNER: 40,
+    GameEvents.RIGHT_RAMP_SPINNER: 70,
+    GameEvents.REAR_ORBIT_SHOT: 55,
     }
    
 # Default Scoring for when an event/shot isn't part of the active mode
@@ -438,23 +440,21 @@ def GenerateModeList():
                     # Possibly some type of logic checks here
 
                 if event != GameEvents.TIME_TICK:
-                    print("Daft Punk main mode w/ event: " + event.name)
+                    print("Main mode w/ event: " + event.name)
 
                 # Reactivity based on what got hit
                 if EventTypes.REGULAR_TYPE in event.types:
-                    print("Checking mode advancement / maybe some regular logic.")
+                    print("Regular Type Shot")
                 
                 if EventTypes.HBSF_TYPE in event.types:
                     print("Advancing our progress for HBSF mode")
                     
-
                 if EventTypes.PYRAMID_TYPE in event.types:
-                    print("Checking the users progress on knocking down drop targets")
-                    print("If they hit the pyramid in base mode it does it's normal scoring btw")
+                    print("Pyramid Type Shot")
 
                 if EventTypes.RAMP_TYPE in event.types:
-                    print("Checking to see if the ramps are entered and exited correctly")
-                    print("Checking to see if we have tron mode progress")
+                    # print("Checking to see if the ramps are entered and exited correctly")
+                    print("Ramp Type Shot")
 
                 # This mode has no special scoring (no matter what by definition).
                 # So just update score using the basic_scoring function
