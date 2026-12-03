@@ -86,7 +86,8 @@ while running:
 		0x77,0x88,0x99,0xAA,0xBB])		#Filler to read remaining data from bridge board.
 
 	if(test_machine.led_states[3] != 0):
-		print(f'Driver States: {test_machine.led_states[3]:x}')
+		pass
+		# print(f'Driver States: {test_machine.led_states[3]:x}')
 	####################################################
 	#Parse node board data
 	####################################################

@@ -7,6 +7,7 @@ import types
 import EventAnimations
 from HonorsIndicator import Indicator,HorizontalSweep,SetIndicators,VerticalSweep
 
+DEBUG_MODE = True
 
 # Define event types within the game
 # These are used within the rules to check if an event matched a broad class of events.
@@ -28,11 +29,10 @@ class EventTypes(enum.Enum):
     ORBIT_ROLLOVER = enum.auto()
     MODE_QUALIFIER = enum.auto() # What is this again?
 
-    # TODO: add the enum options the TYPES of shots we will have
-    HBSF_TYPE = enum.auto()
+    HBFS_TYPE = enum.auto()
     REGULAR_TYPE = enum.auto()
     PYRAMID_TYPE = enum.auto()
-    RAMP_TYPE = enum.auto() # Another way to classify the ramp
+    TRON_TYPE = enum.auto() # Another way to classify the ramp
 
 # Define Game Event enumerations
 class GameEvents(enum.Enum):
@@ -75,8 +75,8 @@ class GameEvents(enum.Enum):
     
     # EXAMPLE EVENTS
     LEFT_ORBIT =        [4,0x01],     [EventTypes.MAIN_SHOT,EventTypes.MODE_QUALIFIER]    
-    LEFT_RAMP_EXIT =    [4,0x02],     [EventTypes.MAIN_SHOT,EventTypes.RAMP_TYPE,EventTypes.MODE_QUALIFIER]
-    RIGHT_RAMP_EXIT =   [4,0x08],     [EventTypes.MAIN_SHOT,EventTypes.RAMP_TYPE,EventTypes.MODE_QUALIFIER]
+    LEFT_RAMP_EXIT =    [4,0x02],     [EventTypes.MAIN_SHOT,EventTypes.TRON_TYPE,EventTypes.MODE_QUALIFIER]
+    RIGHT_RAMP_EXIT =   [4,0x08],     [EventTypes.MAIN_SHOT,EventTypes.TRON_TYPE,EventTypes.MODE_QUALIFIER]
     RIGHT_ORBIT =       [4,0x10],     [EventTypes.MAIN_SHOT,EventTypes.MODE_QUALIFIER]
     CENTER_SPINNER =    [4,0x04],     [EventTypes.MAIN_SHOT,EventTypes.SPINNER,EventTypes.MODE_QUALIFIER]
     SCOOP_0 =           [4,0x20],     [EventTypes.MAIN_SHOT]\
@@ -84,10 +84,10 @@ class GameEvents(enum.Enum):
     # TODO: Assign the correct masks and switches for each of our event
     # TODO: Pick the correct event types for each shot
     # DAFT PUNK PINBALL EVENTS
-    HARDER_STANDUP =    [777, 0x01], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
-    BETTER_STANDUP =    [777, 0x02], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
-    FASTER_STANDUP =    [777, 0x03], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
-    STRONGER_STANDUP =  [777, 0x04], [EventTypes.STANDUP_TARGET, EventTypes.HBSF_TYPE],
+    HARDER_STANDUP =    [777, 0x01], [EventTypes.STANDUP_TARGET, EventTypes.HBFS_TYPE],
+    BETTER_STANDUP =    [777, 0x02], [EventTypes.STANDUP_TARGET, EventTypes.HBFS_TYPE],
+    FASTER_STANDUP =    [777, 0x03], [EventTypes.STANDUP_TARGET, EventTypes.HBFS_TYPE],
+    STRONGER_STANDUP =  [777, 0x04], [EventTypes.STANDUP_TARGET, EventTypes.HBFS_TYPE],
 
     # IS THIS HOW IT WORKS?
     PYRAMID_SMASH =  [777, 0x05], [EventTypes.PYRAMID_TYPE, EventTypes.STANDUP_TARGET],
@@ -96,9 +96,9 @@ class GameEvents(enum.Enum):
     DROP_TARGET_3 =  [777, 0x08], [EventTypes.PYRAMID_TYPE, EventTypes.DROP_TARGET_SINGLE],
 
     # Spinner signify the ramp shots (Maybe call them left and right ramp?)
-    LEFT_RAMP_SPINNER =  [777, 0x09], [EventTypes.SPINNER],
-    RIGHT_RAMP_SPINNER =  [777, 0x10], [EventTypes.SPINNER],
-    REAR_ORBIT_SHOT =  [777, 0x11], [EventTypes.ORBIT_ROLLOVER], # Shot representing hitting the rear rollover in the orbit
+    LEFT_RAMP_SPINNER =  [777, 0x09], [EventTypes.TRON_TYPE, EventTypes.SPINNER],
+    RIGHT_RAMP_SPINNER =  [777, 0x10], [EventTypes.TRON_TYPE, EventTypes.SPINNER],
+    REAR_ORBIT_SHOT =  [777, 0x11], [EventTypes.TRON_TYPE, EventTypes.ORBIT_ROLLOVER], # Shot representing hitting the rear rollover in the orbit
 
 # These are the mappings between key presses on your keyboard and events.
 # This allows you to simulate events on the keyboard without the physical pinball hardware.
@@ -179,12 +179,12 @@ def basic_scoring(event: GameEvents, m_vars):
     return Default_Scoring_Dict.get(event,-999)
 
 # We have some modes with special scoring, so we define their points here (based on the dict)
-HBSF_Factor = 1 # Could be stackable / not go away so I may want to have ts here. IMPLEMENT LATER
-def HBSF_Scoring(event: GameEvents, m_vars):
+HBFS_Factor = 1 # Could be stackable / not go away so I may want to have ts here. IMPLEMENT LATER
+def HBFS_Scoring(event: GameEvents, m_vars):
     # In this mode we have a multiplier
-    if(EventTypes.HBSF_TYPE in event.types):
-        return 1.5 * Default_Scoring_Dict.get(event,-999)
-    return Default_Scoring_Dict.get(event,-999)
+    if(EventTypes.HBFS_TYPE in event.types):
+        return 3 * Default_Scoring_Dict.get(event,-999)
+    return 1.5 * Default_Scoring_Dict.get(event,-999)
 
 
 def Pyramid_Scoring(event: GameEvents, m_vars):
@@ -199,15 +199,16 @@ def Pyramid_Scoring(event: GameEvents, m_vars):
 # This is a class containing the different background images you plan to use in your rules
 # I may expand on this in the future, or really try to leverage the gifs. 
 class BackgroundImages():
-    # TODO: Get some better background image. Maybe a gif
     BEARCAT = pygame.transform.scale(pygame.image.load("./Background_Images/Bearcat.png"),(1280,720))
     MONOGRAM = pygame.transform.scale(pygame.image.load("./Background_Images/Monogram.png"),(1280,720))
-    # IDLE_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/IdleGif.gif"),(1280,720))
-    # MAIN_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/MainModeGif.gif"),(1280,720))
-    # PYRAMID_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/PyramidModeGif.gif"),(1280,720))
-    IDLE_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/greyBkg.png"),(1280,720))
-    MAIN_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/greyBkg.png"),(1280,720))
-    PYRAMID_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/greyBkg.png"),(1280,720))
+    if(DEBUG_MODE):
+        IDLE_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/greyBkg.png"),(1280,720))
+        MAIN_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/greyBkg.png"),(1280,720))
+        PYRAMID_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/greyBkg.png"),(1280,720))
+    else:
+        IDLE_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/IdleGif.gif"),(1280,720))
+        MAIN_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/MainModeGif.gif"),(1280,720))
+        PYRAMID_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/PyramidModeGif.gif"),(1280,720))
         
     # Don't change this part
     def __init__(self) -> None:
@@ -319,7 +320,7 @@ class GameMode:
 
 
 # Custom classes / enum / etc we will use for our modes. 
-class HBSF(enum.Enum):
+class HBFS(enum.Enum):
     NONE = 0
     HARDER = 1
     BETTER = 2
@@ -377,7 +378,7 @@ def GenerateModeList():
         # Start: Hitting the “Harder” target.
         # Rules: All HBFS targets’ points are multiplied by 1.5; if hit in order, then a small jackpot is awarded.
         # End: Timed / Ends after 1 minute.
-        HBSF_MODE = enum.auto()
+        HBFS_MODE = enum.auto()
 
         # This seems less like a mode and more of like a keep track of ahh.
         # Start: Hit the left ramp, guide, and pyramid ramp
@@ -399,8 +400,12 @@ def GenerateModeList():
             self.time_count = 0 # This keeps track of the time remaining within Mode B
 
             # Our variables for progress
-            self.HBSF_progress = HBSF.NONE
+            self.HBFS_progress = HBFS.NONE
+            self.left_ramp_hit = False
+            self.right_ramp_hit = False
+            self.rear_orbit_hit = False
             self.drop_target_status = [0, 0, 0]
+            self.balls_left = 3 # Track how many lives player has
     ##############################################################################################################
     # Mode State Transition Function
     ##############################################################################################################
@@ -445,16 +450,59 @@ def GenerateModeList():
                 # Reactivity based on what got hit
                 if EventTypes.REGULAR_TYPE in event.types:
                     print("Regular Type Shot")
+
                 
-                if EventTypes.HBSF_TYPE in event.types:
-                    print("Advancing our progress for HBSF mode")
-                    
+                if EventTypes.HBFS_TYPE in event.types:
+                    print("Managing HBFS progress")
+                    if(self.mode_vars.HBFS_progress == HBFS.NONE and event == GameEvents.HARDER_STANDUP):
+                        self.mode_vars.HBFS_progress = HBFS.HARDER
+                        print("None -> Harder")
+                    elif(self.mode_vars.HBFS_progress == HBFS.HARDER and event == GameEvents.BETTER_STANDUP):
+                        self.mode_vars.HBFS_progress = HBFS.BETTER
+                        print("Harder -> Better")
+                    elif(self.mode_vars.HBFS_progress == HBFS.BETTER and event == GameEvents.FASTER_STANDUP):
+                        self.mode_vars.HBFS_progress = HBFS.FASTER
+                        print("Better -> Faster")
+                    elif(self.mode_vars.HBFS_progress == HBFS.FASTER and event == GameEvents.STRONGER_STANDUP):
+                        self.mode_vars.HBFS_progress = HBFS.STRONGER
+                        self.mode_vars.HBFS_progress = HBFS.NONE # Reset mode prog after reaching it
+                        print("Faster -> Stronger")
+                        print("Activated HBFS mode!")
+                        # They reached the goal!, advance to a mode
+                        self.current_state = MainModeStates.HBFS_MODE
+                    else:
+                        print("HBFS progress reset")
+                        self.mode_vars.HBFS_progress = HBFS.NONE
+                        # If they get reset but hit harder -> Don't start at one
+                        if(event == GameEvents.HARDER_STANDUP):
+                            self.mode_vars.HBFS_progress = HBFS.HARDER
+
+                    # Maybe I can make an alternate tracker to enter the mode if they simply shot 4 targets in a row as well
+
+                if EventTypes.TRON_TYPE in event.types:
+                    # print("Checking to see if the ramps are entered and exited correctly")
+                    print("Managing Tron progress")
+                    if(event == GameEvents.LEFT_RAMP_SPINNER):
+                        self.mode_vars.left_ramp_hit = True
+                    if(event == GameEvents.RIGHT_RAMP_SPINNER):
+                        self.mode_vars.right_ramp_hit = True
+                    if(event == GameEvents.REAR_ORBIT_SHOT):
+                        self.mode_vars.rear_orbit_hit = True
+
+                    print("Tron prog:")
+                    print(str(self.mode_vars.left_ramp_hit) + str(self.mode_vars.right_ramp_hit) + str(self.mode_vars.rear_orbit_hit))
+                    if(self.mode_vars.left_ramp_hit and self.mode_vars.right_ramp_hit and self.mode_vars.rear_orbit_hit):
+                        print("Tron Mode Complete: Extra Life!")
+                        # Reward them
+                        self.mode_vars.balls_left += 1
+                        # Reset progress
+                        self.mode_vars.left_ramp_hit = False
+                        self.mode_vars.right_ramp_hit = False
+                        self.mode_vars.rear_orbit_hit = False
+
+                                        
                 if EventTypes.PYRAMID_TYPE in event.types:
                     print("Pyramid Type Shot")
-
-                if EventTypes.RAMP_TYPE in event.types:
-                    # print("Checking to see if the ramps are entered and exited correctly")
-                    print("Ramp Type Shot")
 
                 # This mode has no special scoring (no matter what by definition).
                 # So just update score using the basic_scoring function
@@ -463,9 +511,11 @@ def GenerateModeList():
 
             case MainModeStates.PYRAMID_MODE:
                 print("PYRAMID_MODE")
-            case MainModeStates.HBSF_MODE:
-                print("HBSF_MODE")
-                score = HBSF_Scoring(event,self.mode_vars)
+            case MainModeStates.HBFS_MODE:
+                if event != GameEvents.TIME_TICK:
+                    print("HBFS mode w/ event: " + event.name)
+
+                score = HBFS_Scoring(event,self.mode_vars)
             case MainModeStates.TRON_MODE:
                 print("TRON_MODE")
             

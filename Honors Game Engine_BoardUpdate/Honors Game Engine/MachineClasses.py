@@ -163,7 +163,8 @@ class Machine:
 					for event in event_list:
 						#print event name (if not generic time tick)
 						if((event != GameEvents.TIME_TICK) and (event is not None)):
-							print(f'Event: {event.name}')
+							pass
+							# print(f'Event: {event.name}')
 						self.active_player.update(event,self)
 					#After all modes are updated, loop through list of animations
 					
