@@ -19,8 +19,9 @@ FINAL_BKG_SMALL = pygame.transform.scale(pygame.image.load("./Background_Images/
 # Fonts
 DAFT_FONT = pygame.font.Font('DaftFont.ttf', 72)
 DAFT_SMALL_FONT = pygame.font.Font('DaftFont.ttf', 28)
-HBFS_FONT = pygame.font.Font('DaftFont.ttf', 48)
-
+HBFS_FONT = pygame.font.Font('DaftFont.ttf', 72)
+SCORE_FONT = pygame.font.Font('Akira.otf', 84)
+PLAYER_NAME_FONT = pygame.font.Font('Akira.otf', 32)
 
 # Colors
 DAFT_BLACK = (9, 9, 12)
@@ -31,6 +32,10 @@ DAFT_ICE_BLUE = (192, 233, 237)
 DAFT_BLUE_POP = (28, 103, 189)
 DAFT_YELLOW_POP = (242, 205, 19)
 DAFT_DARK_TEAL = (88, 115, 112)
+DAFT_ORANGE = (235, 82, 4)
+
+HBSF_COLORS = [DAFT_ORANGE, DAFT_BLUE_POP, DAFT_RED_POP, DAFT_YELLOW_POP]
+
 
 # Sounds 
 # EX: pygame.mixer.Sound('blaster.wav')
@@ -87,8 +92,16 @@ def render(screen=None, score=0, hbfsProgress=None, tronProgress=None, ballsLeft
 
 def render_score(screen, score):
     """Draw the current player score at the top center of the screen."""
-    score_surface = DAFT_FONT.render(str(score), True, DAFT_ICE_BLUE)
-    score_rect = score_surface.get_rect(midtop=(screen.get_width() // 2, 40))
+    # Also want the player to be at the top
+    score_surface = PLAYER_NAME_FONT.render(str("Player 1"), True, DAFT_DARK_TEAL)
+    score_rect = score_surface.get_rect(midtop=(screen.get_width() // 2, 20))
+    screen.blit(score_surface, score_rect)
+    
+    # We want our score to be large / fun!
+    adjustedScore = score * 1000
+    scoreString = format(round(adjustedScore), ",")
+    score_surface = SCORE_FONT.render(str(scoreString), True, DAFT_BLUE_POP)
+    score_rect = score_surface.get_rect(midtop=(screen.get_width() // 2, 50))
     screen.blit(score_surface, score_rect)
 
 
@@ -123,9 +136,12 @@ def renderHBFS(screen, progress):
             lit_letters = 0
 
     for index, letter in enumerate("HBFS"):
-        color = DAFT_RED_POP if index < lit_letters else DAFT_DARK_TEAL
+        color = HBSF_COLORS[index] if index < lit_letters else DAFT_DARK_TEAL
         letter_surface = HBFS_FONT.render(letter, True, color)
-        letter_rect = letter_surface.get_rect(center=(62, 270 + index * 58))
+        hbfsPadding = 70
+        if(index == 3):
+            hbfsPadding = 64
+        letter_rect = letter_surface.get_rect(center=(62, 270 + index * hbfsPadding))
         screen.blit(letter_surface, letter_rect)
 
 

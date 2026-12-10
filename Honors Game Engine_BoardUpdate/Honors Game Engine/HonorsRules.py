@@ -310,6 +310,11 @@ class GameMode:
         self.current_state = init_state
         self.h_update = func_handle
         self.mode_vars = internal_variables
+        
+        # Start our music :)
+        print("starting the song")
+        pygame.mixer.music.load('EndOfLineRemix.mp3')
+        pygame.mixer.music.play(-1)
 
     def PrintMode(self):
         self.display_handle()
@@ -468,6 +473,7 @@ def GenerateModeList():
 
         match self.current_state:
             case MainModeStates.MAIN_DAFT_MODE:
+
                 if event == GameEvents.TIME_TICK:
 
                     # Deplete mode timers (always doing this)

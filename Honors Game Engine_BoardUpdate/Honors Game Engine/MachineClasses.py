@@ -118,7 +118,7 @@ class Machine:
 						self.active_player_index = 0
 						self.active_player = self.player_list[self.active_player_index]
 						self.led_states = [0,0,0,0x80]
-						pygame.mixer.music.load('Background.mp3')
+						pygame.mixer.music.load('EndOfLineRemix.mp3')
 						pygame.mixer.music.play(-1)
 						self.machine_state = MachineStates.PLAY_MODE
 						

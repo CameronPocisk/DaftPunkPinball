@@ -1,5 +1,4 @@
 # import package pygame
-# from cgi import test
 from functools import total_ordering
 from platform import node
 from tkinter.messagebox import NO
@@ -7,7 +6,7 @@ import pygame
 import os
 import enum
 import types
-from HonorsRules import GameEvents 
+from HonorsRules import EventTypes, GameEvents, GameMode
 from HonorsRules import GenerateModeList
 from MachineClasses import Machine
 from HonorsRules import Keyboard_Mapping_Dict
@@ -16,18 +15,9 @@ from pyftdi.spi import SpiController
 from HonorsIndicator import Indicator
 #import spidev
 
-import usb.backend.libusb1
-import libusb_package
-backend = usb.backend.libusb1.get_backend(
-    find_library=lambda x: libusb_package.find_library(x)
-)
 
-if backend is None:
-    raise RuntimeError("Could not load libusb backend")
 
-from pyftdi.ftdi import Ftdi
 
-Ftdi.BACKEND = backend
 
 # Enable SPI using ftdi chip
 Ftdi.show_devices()
@@ -48,7 +38,7 @@ msg = [0x76]
 pygame.init()
 pygame.font.init()
 pygame.mixer.pre_init(44100,-16,1,1024)
-pygame.mixer.init()
+pygame.mixer.init();
 #Create game clock
 clock = pygame.time.Clock()
 
@@ -96,8 +86,7 @@ while running:
 		0x77,0x88,0x99,0xAA,0xBB])		#Filler to read remaining data from bridge board.
 
 	if(test_machine.led_states[3] != 0):
-		pass
-		# print(f'Driver States: {test_machine.led_states[3]:x}')
+		print(f'Driver States: {test_machine.led_states[3]:x}')
 	####################################################
 	#Parse node board data
 	####################################################
