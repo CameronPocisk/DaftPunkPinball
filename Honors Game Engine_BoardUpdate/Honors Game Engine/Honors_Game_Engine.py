@@ -16,8 +16,18 @@ from pyftdi.spi import SpiController
 from HonorsIndicator import Indicator
 #import spidev
 
+import usb.backend.libusb1
+import libusb_package
+backend = usb.backend.libusb1.get_backend(
+    find_library=lambda x: libusb_package.find_library(x)
+)
 
+if backend is None:
+    raise RuntimeError("Could not load libusb backend")
 
+from pyftdi.ftdi import Ftdi
+
+Ftdi.BACKEND = backend
 
 # Enable SPI using ftdi chip
 Ftdi.show_devices()

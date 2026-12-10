@@ -199,7 +199,6 @@ def Pyramid_Scoring(event: GameEvents, m_vars):
 # This is a class containing the different background images you plan to use in your rules
 # I may expand on this in the future, or really try to leverage the gifs. 
 class BackgroundImages():
-    BEARCAT = pygame.transform.scale(pygame.image.load("./Background_Images/Bearcat.png"),(1280,720))
     MONOGRAM = pygame.transform.scale(pygame.image.load("./Background_Images/Monogram.png"),(1280,720))
     if(DEBUG_MODE):
         IDLE_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/greyBkg.png"),(1280,720))
@@ -209,7 +208,9 @@ class BackgroundImages():
         IDLE_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/IdleGif.gif"),(1280,720))
         MAIN_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/MainModeGif.gif"),(1280,720))
         PYRAMID_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/PyramidModeGif.gif"),(1280,720))
-        
+    
+    FINAL_BKG = pygame.transform.scale(pygame.image.load("./Background_Images/RealPixelated.gif"),(1280,720))
+    FINAL_BKG_SMALL = pygame.transform.scale(pygame.image.load("./Background_Images/SmallerPixelated.gif"),(1280,720))
     # Don't change this part
     def __init__(self) -> None:
         pass
@@ -328,8 +329,9 @@ class HBFS(enum.Enum):
     STRONGER = 4
     COMPLETED = 5 # May use this for animation purposes and progress
 
-HBSF_MODE_TIME_IN_MSEC = 45 * 1000
-PYRAMID_MODE_TIME_IN_MSEC = 25 * 1000
+# TODO: Figure out what the time tick actually is (fps)
+HBSF_MODE_TIME_IN_MSEC = 45 * 10
+PYRAMID_MODE_TIME_IN_MSEC = 25 * 10
 
 # This is a wrapper function that creates a list of all your modes.
 # Most of you will only need one mode (which may contain submodes), but hypothetically you
@@ -403,13 +405,21 @@ def GenerateModeList():
             self.time_count = 0 # This keeps track of the time remaining within Mode B
 
             # Our variables for progress
+
+            # Vars for HBFS Mode
             self.HBFS_progress = HBFS.NONE
             self.HBFS_time = 0
+            # Var for tron progression
             self.tron_progress = 0
+            # Vars to keep track of the pyramid mode
             self.drop_1_down = False
             self.drop_2_down = False
             self.drop_3_down = False
             self.Pyramid_time = 0
+            # 3 Vars to keep track of the reunion mode
+            self.reunionTron = False
+            self.reunionPyramid = False
+            self.reunionHBFS = False
             self.balls_left = 3 # Track how many lives player has
     ##############################################################################################################
     # Mode State Transition Function
@@ -473,7 +483,8 @@ def GenerateModeList():
                         self.mode_vars.HBFS_progress = HBFS.NONE # Reset mode prog after reaching it
                         print("Faster -> Stronger")
                         print("Activated HBFS mode!")
-                        # They reached the goal!, advance to a mode
+                        # They reached the goal!, advance to a mode and start the timer
+                        self.mode_vars.HBFS_time = HBSF_MODE_TIME_IN_MSEC
                         self.mode_vars.HBFS_progress = HBFS.COMPLETED
                         self.current_state = MainModeStates.HBFS_MODE
                     else:
@@ -544,15 +555,19 @@ def GenerateModeList():
 
             case MainModeStates.HBFS_MODE:
                 # Check to see if mode is expired
-                if(self.mode_vars.HBFS_time >= HBSF_MODE_TIME_IN_MSEC 
+                if(self.mode_vars.HBFS_time <= 0 
                    or event == GameEvents.BALL_DRAIN):
                     print('HBFS mode over: ')
-                    self.mode_vars.Pyramid_time = 0
-                    self.current_state = MainModeStates.MAIN_DAFT_MODE
+                    # Reset progress and go back to main mode
                     self.mode_vars.HBFS_progress = HBFS.NONE
+                    self.current_state = MainModeStates.MAIN_DAFT_MODE
 
                 if event != GameEvents.TIME_TICK:
                     print("HBFS mode w/ event: " + event.name)
+
+                if event == GameEvents.TIME_TICK:
+                    self.mode_vars.HBFS_time -= 1
+                    print(str(self.mode_vars.HBFS_time))
 
                 score = HBFS_Scoring(event,self.mode_vars)
             
