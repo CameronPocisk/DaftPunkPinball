@@ -127,7 +127,10 @@ class Machine:
 
 				#pygame.mixer.music.set_volume(.1)
 				#Check for end of ball
-				if GameEvents.BALL_END in event_list: #End of ball detected, end player
+				if (
+					GameEvents.BALL_END in event_list
+					or GameEvents.BALL_DRAIN in event_list
+				): # End of ball detected, end player
 					self.animation_list = []
 					if self.active_player.extra_ball_count > 0:
 						#End player
@@ -200,9 +203,12 @@ class Machine:
 					count =0
 					score_font = pygame.font.Font('Guardians.ttf', 25)
 					
-					active_font = pygame.font.Font('Guardians.ttf', 40)
-					active_text = active_font.render(f'{self.active_player.total_score}',True, (0,0,0))
-					screen.blit(active_text, active_text.get_rect(center = tuple(map(sum,zip(screen.get_rect().center,(0,-270))))))
+					import RenderGame
+					RenderGame.render_score(screen, self.active_player.total_score)
+					balls_remaining = max(
+						0, self.machine_settings.balls_per_game - self.ball_count + 1
+					)
+					RenderGame.render_balls_remaining(screen, balls_remaining)
 					
 					player_font = pygame.font.Font('Guardians.ttf', 17)
 					player_text = player_font.render(f'Player {self.active_player_index+1}',True, (0,0,0))
@@ -214,7 +220,6 @@ class Machine:
 
 
 
-					#active_text = active_font.render(f'{self.active_player.total_score}',True, (202,68,167))
 					for player in self.player_list:
 
 						score_text = score_font.render(f'{player.total_score}',True, (0,0,0))

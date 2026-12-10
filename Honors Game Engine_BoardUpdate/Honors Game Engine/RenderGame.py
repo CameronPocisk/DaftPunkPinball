@@ -1,7 +1,6 @@
 # Making a seperate file here so that I can eventually render the game to be super cool!
 # This is also where I aim to add some of the sound effects / music
 import pygame
-import MainModeStates
 
 # FLAGS
 DEBUG_BKG = False
@@ -19,6 +18,8 @@ FINAL_BKG_SMALL = pygame.transform.scale(pygame.image.load("./Background_Images/
 
 # Fonts
 DAFT_FONT = pygame.font.Font('DaftFont.ttf', 72)
+DAFT_SMALL_FONT = pygame.font.Font('DaftFont.ttf', 28)
+HBFS_FONT = pygame.font.Font('DaftFont.ttf', 48)
 
 
 # Colors
@@ -41,18 +42,20 @@ DAFT_DARK_TEAL = (88, 115, 112)
 class gameScene:
     def __init__(self):
         print('Creating game scene instance')
-        # Calculating the score
-        self.currentScore
-        self.newScore
-
-        self.currentBackground # Needed?
-        self.hbfsProgress
-        self.tronProgress
-        self.ballsLeft
+        self.currentScore = 0
+        self.newScore = 0
+        self.currentBackground = FINAL_BKG
+        self.hbfsProgress = None
+        self.tronProgress = None
+        self.ballsLeft = 0
 
         # I think I should gave/display something for the reunion progress
     
-    def render(self, score, hbfsProgress, tronProgress, ballsLeft):
+    def render(self, screen=None, score=0, hbfsProgress=None, tronProgress=None, ballsLeft=0):
+        if screen is None:
+            screen = pygame.display.get_surface()
+        if screen is None:
+            raise RuntimeError("Create the Pygame display before rendering the game scene")
         
         # Update the render class values
         self.newScore = score
@@ -61,32 +64,117 @@ class gameScene:
         self.ballsLeft = ballsLeft
 
         # Render accordingly
-        self.renderBackground()
-        self.renderScore()
-        self.renderBallsLeft()
-        self.renderHbfs()
-        self.renderTron()
-        pygame.display.flip() # I think this should be here
+        self.renderBackground(screen)
 
-    def renderScore():
-        print("rendering score")
-
-    def renderBackground():
-        print("rendering Background")
-        screen.blit(FINAL_BKG, (0, 0))
-    
-    def renderBallsLeft():
-        print("rendering balls left")
-
-    def renderHbfs():
-        print("rendering hbfs")
-
-    def renderTron():
-        print("Rendering Tron")
+    def renderBackground(self, screen):
+        screen.blit(self.currentBackground, (0, 0))
 
     def renderClass():
         print("rendering the game based on the input")
 
 
+_game_scene = None
+_balls_remaining = None
+
+
+def render(screen=None, score=0, hbfsProgress=None, tronProgress=None, ballsLeft=0):
+    """Render one frame into the existing Pygame window."""
+    global _game_scene
+    if _game_scene is None:
+        _game_scene = gameScene()
+    _game_scene.render(screen, score, hbfsProgress, tronProgress, ballsLeft)
+
+
+def render_score(screen, score):
+    """Draw the current player score at the top center of the screen."""
+    score_surface = DAFT_FONT.render(str(score), True, DAFT_ICE_BLUE)
+    score_rect = score_surface.get_rect(midtop=(screen.get_width() // 2, 40))
+    screen.blit(score_surface, score_rect)
+
+
+def render_balls_remaining(screen, balls_remaining):
+    """Draw the number of balls remaining in the top-left corner."""
+    if _balls_remaining is not None:
+        balls_remaining = _balls_remaining
+    balls_surface = DAFT_SMALL_FONT.render(
+        f"BALLS LEFT: {balls_remaining}", True, DAFT_CHILL_RED
+    )
+    screen.blit(balls_surface, (20, 16))
+
+
+def set_balls_remaining(balls_remaining):
+    """Store the rules mode's ball count for the main display loop."""
+    global _balls_remaining
+    _balls_remaining = max(0, balls_remaining)
+
+
+def renderHBFS(screen, progress):
+    """Draw the vertical HBFS progress indicator on the left side."""
+    match getattr(progress, "name", str(progress)):
+        case "HARDER":
+            lit_letters = 1
+        case "BETTER":
+            lit_letters = 2
+        case "FASTER":
+            lit_letters = 3
+        case "STRONGER" | "ACTIVATED":
+            lit_letters = 4
+        case _:
+            lit_letters = 0
+
+    for index, letter in enumerate("HBFS"):
+        color = DAFT_RED_POP if index < lit_letters else DAFT_DARK_TEAL
+        letter_surface = HBFS_FONT.render(letter, True, color)
+        letter_rect = letter_surface.get_rect(center=(62, 270 + index * 58))
+        screen.blit(letter_surface, letter_rect)
+
+
+class HBFSAnimation:
+    """One-frame animation that draws the current HBFS state after the background."""
+    def __init__(self, mode_vars):
+        self.mode_vars = mode_vars
+
+    def update(self, screen):
+        renderHBFS(screen, self.mode_vars.HBFS_progress)
+        return True
+
+
+def renderTron(screen, progress):
+    """Draw five blue progress blocks on the right side of the screen."""
+    dark_blue = DAFT_BLUE_POP
+    light_blue = DAFT_BLUE_CHILL
+    colors = [
+        tuple(
+            round(dark_blue[channel] + (light_blue[channel] - dark_blue[channel]) * step / 4)
+            for channel in range(3)
+        )
+        for step in range(5)
+    ]
+    try:
+        lit_blocks = max(0, min(5, int(progress)))
+    except (TypeError, ValueError):
+        lit_blocks = 0
+
+    screen_width = screen.get_width()
+    block = pygame.Rect(screen_width - 66, 260, 38, 22)
+    for index, color in enumerate(colors):
+        block.y = 260 + index * 34
+        if index >= len(colors) - lit_blocks:
+            pygame.draw.rect(screen, color, block)
+        else:
+            pygame.draw.rect(screen, color, block, width=2)
+
+
+class TronAnimation:
+    """One-frame animation that draws the current TRON progress after the background."""
+    def __init__(self, mode_vars):
+        self.mode_vars = mode_vars
+
+    def update(self, screen):
+        renderTron(screen, self.mode_vars.tron_progress)
+        return True
+
+
 def RenderGame():
-    print("Rendering the game")
+    """Compatibility entry point for rendering the default game scene."""
+    render()

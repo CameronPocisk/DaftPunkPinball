@@ -170,6 +170,7 @@ Default_Scoring_Dict = {
     GameEvents.LEFT_RAMP_SPINNER: 40,
     GameEvents.RIGHT_RAMP_SPINNER: 70,
     GameEvents.REAR_ORBIT_SHOT: 55,
+    GameEvents.BALL_DRAIN: 0,
     }
    
 # Default Scoring for when an event/shot isn't part of the active mode
@@ -192,6 +193,14 @@ def Pyramid_Scoring(event: GameEvents, m_vars):
     if(EventTypes.Pyramid_Scoring in event.types):
         return 1.5 * Default_Scoring_Dict.get(event,-999)
     return Default_Scoring_Dict.get(event,-999)
+
+def Dual_Scoring(event: GameEvents, m_vars):
+    score = Default_Scoring_Dict.get(event,-999)
+    if(EventTypes.HBFS_TYPE in event.types):
+            score =  3 * Default_Scoring_Dict.get(event,-999)
+    if(EventTypes.Pyramid_Scoring in event.types):
+            score =  1.5 * Default_Scoring_Dict.get(event,-999)
+    return 2 * score
 
 
 
@@ -327,11 +336,13 @@ class HBFS(enum.Enum):
     BETTER = 2
     FASTER = 3
     STRONGER = 4
-    COMPLETED = 5 # May use this for animation purposes and progress
+    ACTIVATED = 5 # May use this for animation purposes and progress
 
 # TODO: Figure out what the time tick actually is (fps)
 HBSF_MODE_TIME_IN_MSEC = 45 * 10
 PYRAMID_MODE_TIME_IN_MSEC = 25 * 10
+HBSF_MODE_MULTIPLIER = 2
+PYRAMID_MODE_MULTIPLIER = 2
 
 # This is a wrapper function that creates a list of all your modes.
 # Most of you will only need one mode (which may contain submodes), but hypothetically you
@@ -421,6 +432,7 @@ def GenerateModeList():
             self.reunionPyramid = False
             self.reunionHBFS = False
             self.balls_left = 3 # Track how many lives player has
+
     ##############################################################################################################
     # Mode State Transition Function
     ##############################################################################################################
@@ -442,8 +454,12 @@ def GenerateModeList():
         score = 0 # Initialize score to zero, if your rules don't change it, it will return zero (which is okay)
         animations = [] # List of images used for animations
         led_animations = [] # List of LED/Insert Animations
-        background = self.background_images.MAIN_BKG # Background image, your rules can change this
+        background = self.background_images.FINAL_BKG # Background image, your rules can change this
         self.alerts = [] # This is used for game engine debugging purposes (Don't set or change)
+
+        # The machine converts a drain into BALL_END before updating the mode.
+        if event in (GameEvents.BALL_DRAIN, GameEvents.BALL_END):
+            self.mode_vars.balls_left = max(0, self.mode_vars.balls_left - 1)
 
         # update state machine and state transitions here
         # Case statement based on current mode state
@@ -452,13 +468,14 @@ def GenerateModeList():
 
         match self.current_state:
             case MainModeStates.MAIN_DAFT_MODE:
-
                 if event == GameEvents.TIME_TICK:
-                    # Each time tick we need to render the scene.
-                    # print("Render base mode scene")
-                    score += 0
-                    # Possibly some type of logic checks here
 
+                    # Deplete mode timers (always doing this)
+                    self.mode_vars.HBFS_time -= 1
+                    self.mode_vars.Pyramid_time -= 1
+
+                    import RenderGame
+                    RenderGame.render(score = score)
                 if event != GameEvents.TIME_TICK:
                     print("Main mode w/ event: " + event.name)
 
@@ -483,10 +500,10 @@ def GenerateModeList():
                         self.mode_vars.HBFS_progress = HBFS.NONE # Reset mode prog after reaching it
                         print("Faster -> Stronger")
                         print("Activated HBFS mode!")
+                        
                         # They reached the goal!, advance to a mode and start the timer
                         self.mode_vars.HBFS_time = HBSF_MODE_TIME_IN_MSEC
-                        self.mode_vars.HBFS_progress = HBFS.COMPLETED
-                        self.current_state = MainModeStates.HBFS_MODE
+                        self.mode_vars.HBFS_progress = HBFS.ACTIVATED
                     else:
                         print("HBFS progress reset")
                         self.mode_vars.HBFS_progress = HBFS.NONE
@@ -494,10 +511,7 @@ def GenerateModeList():
                         if(event == GameEvents.HARDER_STANDUP):
                             self.mode_vars.HBFS_progress = HBFS.HARDER
 
-                    # Maybe I can make an alternate tracker to enter the mode if they simply shot 4 targets in a row as well
-
                 if EventTypes.TRON_TYPE in event.types:
-                    # print("Checking to see if the ramps are entered and exited correctly")
                     print("Managing Tron progress")
                     if(event == GameEvents.LEFT_RAMP_SPINNER 
                        or event == GameEvents.REAR_ORBIT_SHOT 
@@ -509,8 +523,8 @@ def GenerateModeList():
                         print("Tron Mode Complete: Extra Life!")
                         # Reward them
                         self.mode_vars.balls_left += 1
-                        self.mode_vars.tron_progress = 0
                         # Reset progress
+                        self.mode_vars.tron_progress = 0
 
                                         
                 if EventTypes.PYRAMID_TYPE in event.types:
@@ -519,27 +533,45 @@ def GenerateModeList():
                     if(event == GameEvents.DROP_TARGET_2):
                         self.mode_vars.drop_2_down = True
                     if(event == GameEvents.DROP_TARGET_3):
-                        self.mode_vars.drop_2_down = True
+                        self.mode_vars.drop_3_down = True
                     # Monitor their progress
                     if(self.mode_vars.drop_1_down 
                        and self.mode_vars.drop_2_down 
                        and self.mode_vars.drop_3_down):
                         print("Pyramid Mode Activated")
-                        # TODO: Make the drop targets respawn
+                        # TODO: Make the drop targets respawn (???)
                         print("")
                         self.mode_vars.drop_1_down = False
                         self.mode_vars.drop_1_down = False
                         self.mode_vars.drop_1_down = False
-                        self.current_state = MainModeStates.PYRAMID_MODE
+                        # Put them in pyramid mode
+                        self.mode_vars.Pyramid_time = PYRAMID_MODE_TIME_IN_MSEC
+                        # self.current_state = MainModeStates.PYRAMID_MODE
 
-                # This mode has no special scoring (no matter what by definition).
-                # So just update score using the basic_scoring function
-                score = basic_scoring(event,self.mode_vars)
+                # Since this is all in one mode, Going to do the socring logic here. 
+
+                if(self.mode_vars.Pyramid_time > 0 and self.mode_vars.HBFS_time > 0):
+                    score = Dual_Scoring(event,self.mode_vars)
+                elif(self.mode_vars.Pyramid_time > 0): 
+                    score = Pyramid_Scoring(event,self.mode_vars)
+                elif(self.mode_vars.HBFS_time > 0):
+                    score = HBFS_Scoring(event,self.mode_vars)
+                else:
+                    score = basic_scoring(event,self.mode_vars)
+
+
+
+
+
+
+
+
+
 
 
             case MainModeStates.PYRAMID_MODE:
                 # Time progress and render I think
-                if(self.mode_vars.Pyramid_time >= PYRAMID_MODE_TIME_IN_MSEC
+                if(self.mode_vars.Pyramid_time > 0
                    or event == GameEvents.BALL_DRAIN):
                     print('Pyramid mode over: ')
                     self.mode_vars.Pyramid_time = 0
@@ -555,7 +587,7 @@ def GenerateModeList():
 
             case MainModeStates.HBFS_MODE:
                 # Check to see if mode is expired
-                if(self.mode_vars.HBFS_time <= 0 
+                if(self.mode_vars.HBFS_time > 0 
                    or event == GameEvents.BALL_DRAIN):
                     print('HBFS mode over: ')
                     # Reset progress and go back to main mode
@@ -682,12 +714,12 @@ def GenerateModeList():
                     if self.mode_vars.mode_selection_index == 0:
                         self.current_state = MainModeStates.MODE_A_0
                         pygame.mixer.music.load('Salvation Code.mp3')
-                        pygame.mixer.music.play(-1)
+                        # pygame.mixer.music.play(-1)
                     elif self.mode_vars.mode_selection_index == 1:
                         self.current_state = MainModeStates.MODE_B
                         self.mode_vars.time_count = 900 #900 frames = 30 seconds (900frames/(30frames/sec))
                         pygame.mixer.music.load('2517.mp3')
-                        pygame.mixer.music.play(-1)
+                        # pygame.mixer.music.play(-1)
                     else:
                         print("In unknown mode")
 
@@ -773,6 +805,12 @@ def GenerateModeList():
                     self.current_state = MainModeStates.QUALIFYING_MODES
 
         
+        import RenderGame
+        RenderGame.set_balls_remaining(self.mode_vars.balls_left)
+        if event == GameEvents.TIME_TICK:
+            animations.append(RenderGame.HBFSAnimation(self.mode_vars))
+            animations.append(RenderGame.TronAnimation(self.mode_vars))
+
         # Return results of event (After mode processing)
         return (score,animations,led_animations,background)
 
